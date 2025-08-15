@@ -4,18 +4,18 @@
 # Утилита для создания текстового дампа проекта с разделением по токенам и многотомным выводом.
 
 # Дата создания: 2025-08-12
-# Время создания: 21:00 (UTC+3)
+# Время создания: ______
 # # Разработчик: ElvenRivendil
 # // Скрипт разработан с помощью ИИ-ассистента Днева (СЭЭ, ж, ChatGPT-5 mini)
 # // Консультации и поддержка по вопросам — в рамках сессии с Дневой
-# // Версия: rev.01
+# // Версия: rev.01.01
 # Источник: Самописный скрипт, адаптация под задачи проектов на React, Node, Python, Php, и т.д.
 
 # Требования:
 #  - Python 3.8+
 #  - tqdm
 
-# Запуск: python3 dump_project.py /путь/к/проекту [путь/к/выходному_файлу]
+# Запуск: python3 dump_project.py /путь/к/проекту [путь/к/выходному_файлу[/имя выходного файла.txt]]
 
 # """
 import os
@@ -31,7 +31,7 @@ BIN_EXTENSIONS = (
     ".zip", ".exe", ".dll", ".so", ".dylib", ".bin", ".7z",
     ".rar", ".tar", ".gz", ".mp3", ".mp4", ".avi", ".mov",
     ".wmv", ".flv", ".mkv", ".pdf", ".class", ".jar",
-    "json"
+    # "json"
 )
 
 MAX_TOKENS_PER_FILE = 100000  # Максимальное число токенов в одном выходном дампе
@@ -193,18 +193,39 @@ def main():
 
     project_dir = Path(sys.argv[1]).resolve()
 
+# Определяем поведение в зависимости от второго аргумента
     if len(sys.argv) >= 3:
-        output_file = Path(sys.argv[2]).resolve()
-        output_dir = output_file.parent
-        base_name = output_file.stem
-        ext = output_file.suffix
+        output_arg = Path(sys.argv[2]).resolve()
+        if output_arg.exists() and output_arg.is_dir():
+            # Второй аргумент — директория
+            output_dir = output_arg
+            output_dir.mkdir(parents=True, exist_ok=True)
+            base_name = project_dir.name + "_dump"
+            ext = ".md"
+            output_file = output_dir / (base_name + ext)
+        elif output_arg.suffix:  
+            # Второй аргумент — файл (с путём или без)
+            output_dir = output_arg.parent
+            output_dir.mkdir(parents=True, exist_ok=True)
+            base_name = output_arg.stem
+            ext = output_arg.suffix
+            output_file = output_arg
+        else:
+            # Второй аргумент — путь к директории, но она не существует
+            output_dir = output_arg
+            output_dir.mkdir(parents=True, exist_ok=True)
+            base_name = project_dir.name + "_dump"
+            ext = ".md"
+            output_file = output_dir / (base_name + ext)
     else:
-        default_dir = Path.home() / "Repo/yx/p2p-prototype/gitlab_dump/"
-        default_dir.mkdir(parents=True, exist_ok=True)
+        # Нет второго аргумента — папка dump в текущей директории запуска
+        script_dir = Path.cwd()
+        output_dir = script_dir / "dump"
+        output_dir.mkdir(parents=True, exist_ok=True)
         base_name = project_dir.name + "_dump"
-        ext = ".txt"
-        output_dir = default_dir
+        ext = ".md"
         output_file = output_dir / (base_name + ext)
+
 
     gitignore_file = project_dir / ".gitignore"
     ignore_patterns = load_gitignore_patterns(gitignore_file)
